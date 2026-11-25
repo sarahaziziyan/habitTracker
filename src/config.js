@@ -9,5 +9,9 @@ module.exports = {
     host: process.env.SMTP_HOST || 'localhost',
     port: Number(process.env.SMTP_PORT || 1025),
     from: process.env.MAIL_FROM || 'Habit Tracker <no-reply@habits.local>',
+    // Only needed by providers that log in (Resend: user "resend", password = API key)
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER,
+    password: process.env.SMTP_PASSWORD,
   },
 };

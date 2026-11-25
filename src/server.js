@@ -12,6 +12,13 @@ const requireAuth = require('./middleware/requireAuth');
 const app = express();
 app.use(express.json());
 
+// Behind CloudFront and the load balancer: trust two proxy hops (the ALB, then CloudFront) for the client IP and protocol.
+app.set('trust proxy', 2);
+
+// Load balancer health check. Before the session middleware so it creates no session rows,
+// and it does not query the database, so a database blip never gets web nodes replaced.
+app.get('/health', (req, res) => res.json({ ok: true }));
+
 app.use(session({
   store: new PgSession({ pool: db.pool, tableName: 'session' }),
   secret: config.sessionSecret,
@@ -43,6 +50,4 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'server_error' });
 });
 
-require('./migrate')()
-  .then(() => app.listen(config.port, () => console.log('Habit Tracker on port ' + config.port)))
-  .catch(err => { console.error('Database update failed', err); process.exit(1); });
+app.listen(config.port, () => console.log('Habit Tracker on port ' + config.port));

@@ -4,7 +4,7 @@ const providers = {
   mailpit: () => require('./mailpitProvider'),
   console: () => require('./consoleProvider'),
   // ses: () => require('./sesProvider'),   // add later
-  // resend: () => require('./resendProvider'),
+  resend: () => require('./resendProvider'),
 };
 
 const load = providers[config.emailProvider];

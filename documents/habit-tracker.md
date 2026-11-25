@@ -287,7 +287,7 @@ Every query is limited to the logged-in user's own data, so users cannot see eac
 
 - **Front-end changes** (anything in `public/`): save the file and refresh the browser (Cmd+Shift+R to bypass the cache). No rebuild is needed, because the folder is mounted into the container.
 - **Server changes** (anything in `src/`): rebuild and restart with `docker compose up -d --build`.
-- **Database changes:** `db/schema.sql` only runs when the database is first created, so changes for a database that already exists go into `src/migrate.js`. It runs every time the server starts, and each statement uses `IF NOT EXISTS`, so it is safe to run repeatedly (this is how the `pinned` and `position` columns were added without touching existing data). For a change on an existing database, run an `ALTER TABLE` statement manually, or (if you do not mind losing the data) reset with `docker compose down -v`. Before the app has real users it is fine to reset; once it has, use proper migrations.
+- **Database changes:** `db/schema.sql` is the only description of the database. It runs once, when the database is first created (Docker only runs it on a new volume), so the app has no migration step. To change the schema, edit `schema.sql` and reset the database with `docker compose down -v` (this deletes its data). Before the app has real users it is fine to reset; once it has, add proper migrations.
 - **Adding a language:** add a new dictionary in `i18n.js` and a button in the language switcher.
 
 ---
