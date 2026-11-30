@@ -1,0 +1,16 @@
+name: ci workflow
+
+on: push
+
+jobs:
+  say-hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print a greeting
+        run: echo "====== Hello from CI! ======"
+
+      - name: Show some info
+        run: |
+          echo "====== Repo: ${{ github.repository }} ======"
+          echo "====== Branch: ${{ github.ref_name }} ======"
+          echo "====== Pushed by: ${{ github.actor }} ======"
