@@ -1,16 +1,49 @@
-name: ci workflow
+name: CI
 
-on: push
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
-  say-hello:
+  test:
     runs-on: ubuntu-latest
-    steps:
-      - name: Print a greeting
-        run: echo "====== Hello from CI! ======"
 
-      - name: Show some info
-        run: |
-          echo "====== Repo: ${{ github.repository }} ======"
-          echo "====== Branch: ${{ github.ref_name }} ======"
-          echo "====== Pushed by: ${{ github.actor }} ======"
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: habit
+          POSTGRES_PASSWORD: habit
+          POSTGRES_DB: habit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U habit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://habit:habit@localhost:5432/habit
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the server file parses
+        run: node --check src/server.js
+
+      - name: Load the database schema
+        run: psql "$DATABASE_URL" -f db/schema.sql
+
+      - name: Run tests
+        run: npm test
