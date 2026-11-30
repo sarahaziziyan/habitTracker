@@ -8,20 +8,42 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@v4
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: habit
+          POSTGRES_PASSWORD: habit
+          POSTGRES_DB: habit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U habit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://habit:habit@localhost:5432/habit
+      SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Check the server file parses
         run: node --check src/server.js
+
+      - name: Load the database schema
+        run: psql "$DATABASE_URL" -f db/schema.sql
 
       - name: Run tests
         run: npm test
