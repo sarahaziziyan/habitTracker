@@ -1,16 +1,27 @@
-name: ci workflow
+name: CI
 
-on: push
+on:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
-  say-hello:
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: Print a greeting
-        run: echo "====== Hello from CI! ======"
+      - name: Check out the code
+        uses: actions/checkout@v4
 
-      - name: Show some info
-        run: |
-          echo "====== Repo: ${{ github.repository }} ======"
-          echo "====== Branch: ${{ github.ref_name }} ======"
-          echo "====== Pushed by: ${{ github.actor }} ======"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Check the server file parses
+        run: node --check src/server.js
+
+      - name: Run tests
+        run: npm test
