@@ -1,3 +1,5 @@
+![CI](https://github.com/sarahaziziyan/habitTracker/actions/workflows/ci.yml/badge.svg)
+
 # Habit Tracker
 
 ![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=nodedotjs&logoColor=white)
