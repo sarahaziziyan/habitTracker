@@ -108,9 +108,68 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+  
+  staging:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: habit
+          POSTGRES_PASSWORD: habit
+          POSTGRES_DB: habit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U habit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Load the database schema
+        run: psql "postgres://habit:habit@localhost:5432/habit" -f db/schema.sql
+
+      - name: Start the published image
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA::7}"
+          docker run -d --name app --network host \
+            -e PORT=3000 \
+            -e DATABASE_URL=postgres://habit:habit@localhost:5432/habit \
+            -e SESSION_SECRET=staging-throwaway-secret \
+            -e EMAIL_PROVIDER=console \
+            -e BASE_URL=http://localhost:3000 \
+            "$IMAGE"
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            if curl --fail --silent http://localhost:3000/health | grep -q '"ok":true'; then
+              echo "App is healthy"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "App did not start"
+          exit 1
+
+      - name: Test signup against the real image
+        run: |
+          curl --fail --silent --show-error -X POST http://localhost:3000/auth/signup \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"password123","name":"CI"}' \
+            | grep -q '"ok":true'
+
+      - name: Show app logs
+        if: always()
+        run: docker logs app
 
   deploy:
-    needs: publish
+    needs: staging
     runs-on: ubuntu-latest
     environment:
       name: production
