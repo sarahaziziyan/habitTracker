@@ -38,7 +38,7 @@ app.use('/api/report', requireAuth, require('./routes/reportRoutes'));
 // Language preference
 app.put('/api/language', requireAuth, async (req, res) => {
   const lang = req.body.language === 'fr' ? 'fr' : 'en';
-  await db.query('UPDATE users SET lang = $1 WHERE id = $2', [lang, req.session.userId]);
+  await db.query('UPDATE users SET language = $1 WHERE id = $2', [lang, req.session.userId]);
   res.json({ ok: true });
 });
 
